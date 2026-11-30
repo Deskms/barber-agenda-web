@@ -1,0 +1,38 @@
+# Integración continua de Barber Agenda (Act. 3.1 – Diseño Web Integral)
+# Corre en cada push a main y en cada pull request dirigido a main:
+# descarga el código, instala dependencias y ejecuta las pruebas unitarias.
+name: Integración Continua (CI)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  pruebas:
+    name: Pruebas unitarias y funcionales
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Preparar PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, sqlite3, pdo_sqlite, bcmath
+
+      - name: Instalar dependencias
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Preparar entorno (sin secretos; SQLite en memoria)
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Pruebas unitarias (caja blanca)
+        run: php vendor/bin/phpunit --testsuite Unit --testdox --colors=never
+
+      - name: Pruebas funcionales del dominio
+        run: php vendor/bin/phpunit --testsuite Feature --colors=never
