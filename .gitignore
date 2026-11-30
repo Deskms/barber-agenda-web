@@ -26,3 +26,10 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 /respaldos
+
+# Act. 4.1 – artefactos de pruebas (se regeneran)
+/tests/carga/tokens.json
+/tests/e2e/node_modules
+/tests/e2e/resultados
+/tests/e2e/playwright-report
+/reportes
