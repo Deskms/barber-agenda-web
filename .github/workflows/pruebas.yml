@@ -1,0 +1,168 @@
+# Suite de regresión de Barber Agenda (Act. 4.1 – Pruebas de Software)
+# Se ejecuta en cada push y pull request. No usa secretos: todo corre con
+# SQLite y valores de prueba; ninguna prueba sale a Meta ni a Google.
+name: Pruebas
+
+on:
+  push:
+    branches: [main, feature/**]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  unitarias-y-funcionales:
+    name: Caja blanca + funcionales (PHPUnit + cobertura)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, sqlite3, pdo_sqlite, bcmath, gd, zip
+          coverage: xdebug
+
+      - name: Dependencias
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Preparar entorno
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: PHPUnit con cobertura de sentencias y ramas
+        env:
+          XDEBUG_MODE: coverage
+        run: |
+          mkdir -p reportes
+          php vendor/bin/phpunit --colors=never --testdox \
+            --path-coverage \
+            --log-junit reportes/junit.xml \
+            --coverage-text=reportes/cobertura.txt \
+            --coverage-clover reportes/clover.xml \
+            --coverage-html reportes/cobertura-html
+          cat reportes/cobertura.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reportes-phpunit
+          path: reportes/
+
+  api-caja-gris:
+    name: Caja gris (API REST + BD con Newman)
+    runs-on: ubuntu-latest
+    needs: unitarias-y-funcionales
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, sqlite3, pdo_sqlite, bcmath
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Dependencias
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          npm install --no-save newman newman-reporter-htmlextra
+
+      - name: Base de pruebas
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          sed -i 's/^DB_CONNECTION=.*/DB_CONNECTION=sqlite/' .env
+          sed -i 's/^APP_ENV=.*/APP_ENV=local/' .env
+          touch database/ci.sqlite
+          echo "DB_DATABASE=$PWD/database/ci.sqlite" >> .env
+          php artisan migrate --force
+          php artisan db:seed --class=PruebasMovilSeeder --force
+
+      - name: Levantar API
+        run: |
+          php artisan serve --port=8010 > servidor.log 2>&1 &
+          sleep 4
+          curl -fsS http://127.0.0.1:8010/up
+
+      - name: Newman
+        run: |
+          TOKEN_EXPIRADO=$(php tests/api/token-expirado.php)
+          mkdir -p reportes
+          npx newman run tests/api/BarberAgenda-API.postman_collection.json \
+            --env-var base=http://127.0.0.1:8010 \
+            --env-var "token_expirado=$TOKEN_EXPIRADO" \
+            -r cli,junit,htmlextra \
+            --reporter-junit-export reportes/newman.xml \
+            --reporter-htmlextra-export reportes/newman.html
+
+      - name: Integridad en BD (sin registros huérfanos)
+        run: php tests/api/integridad.php database/ci.sqlite
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reportes-api
+          path: |
+            reportes/
+            servidor.log
+
+  e2e-caja-negra:
+    name: Caja negra (Playwright con video y trazas)
+    runs-on: ubuntu-latest
+    needs: unitarias-y-funcionales
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, sqlite3, pdo_sqlite, bcmath
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Dependencias
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cd tests/e2e && npm ci && npx playwright install --with-deps chromium
+
+      - name: Base de pruebas con una dueña de prueba
+        run: |
+          PANEL_PASS="ci-$(openssl rand -hex 12)"
+          echo "PANEL_PASS=$PANEL_PASS" >> "$GITHUB_ENV"
+          cp .env.example .env
+          php artisan key:generate
+          touch database/e2e.sqlite
+          {
+            echo "DB_DATABASE=$PWD/database/e2e.sqlite"
+            echo "PANEL_ADMIN_EMAIL=duena@prueba.test"
+            echo "PANEL_ADMIN_PASSWORD=$PANEL_PASS"
+            echo "PANEL_ADMIN_NOMBRE=Dueña"
+          } >> .env
+          sed -i 's/^APP_URL=.*/APP_URL=http:\/\/127.0.0.1:8010/' .env
+          php artisan migrate --force
+          php artisan db:seed --force
+          php artisan db:seed --class=PruebasMovilSeeder --force
+
+      - name: Levantar panel
+        run: |
+          PHP_CLI_SERVER_WORKERS=4 php artisan serve --port=8010 --no-reload > servidor.log 2>&1 &
+          sleep 4
+          curl -fsS http://127.0.0.1:8010/up
+
+      - name: Playwright
+        working-directory: tests/e2e
+        run: npx playwright test
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reportes-e2e
+          path: |
+            tests/e2e/playwright-report/
+            tests/e2e/resultados/
+            servidor.log
