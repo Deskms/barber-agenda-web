@@ -1,0 +1,1295 @@
+{
+ "info": {
+  "name": "Barber Agenda – API móvil (caja gris)",
+  "description": "Act. 4.1. Contrato REST de /api/movil contra la misma BD del panel. Datos válidos, malformados, faltantes, tokens inválidos/expirados/revocados y validaciones del frontend saltadas.",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "item": [
+  {
+   "name": "1. Autenticación",
+   "item": [
+    {
+     "name": "CG-01 Pedir código con teléfono válido",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/auth/codigo",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "auth",
+        "codigo"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"telefono\": \"5550000001\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 202\", () => pm.response.to.have.status(202));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));",
+         "",
+         "const j = pm.response.json();",
+         "pm.test(\"Devuelve código de prueba de 6 dígitos (solo fuera de producción)\", () => pm.expect(j.codigo_de_prueba).to.match(/^\\d{6}$/));",
+         "pm.collectionVariables.set(\"codigo\", j.codigo_de_prueba);"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CG-02 Teléfono malformado (letras)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/auth/codigo",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "auth",
+        "codigo"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"telefono\": \"abc-defg-hij\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 422\", () => pm.response.to.have.status(422));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));",
+         "",
+         "pm.test(\"Error de validación en el campo telefono\", () => pm.expect(pm.response.json().errors).to.have.property(\"telefono\"));"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CG-03 Teléfono faltante",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/auth/codigo",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "auth",
+        "codigo"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 422\", () => pm.response.to.have.status(422));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));",
+         "",
+         "pm.test(\"Error de validación en el campo telefono\", () => pm.expect(pm.response.json().errors).to.have.property(\"telefono\"));"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CG-04 Código con letras (salta validación del frontend)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/auth/token",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "auth",
+        "token"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"telefono\": \"5550000001\", \"codigo\": \"12ab56\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 422\", () => pm.response.to.have.status(422));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));",
+         "",
+         "pm.test(\"Error de validación en el campo codigo\", () => pm.expect(pm.response.json().errors).to.have.property(\"codigo\"));"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CG-05 Código incorrecto",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/auth/token",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "auth",
+        "token"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"telefono\": \"5550000001\", \"codigo\": \"{{codigo_malo}}\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "const bueno = pm.collectionVariables.get(\"codigo\");",
+         "pm.collectionVariables.set(\"codigo_malo\", bueno === \"999999\" ? \"999998\" : \"999999\");"
+        ],
+        "type": "text/javascript"
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 422\", () => pm.response.to.have.status(422));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));",
+         "",
+         "pm.test(\"Mensaje genérico (no revela si el número existe)\", () => pm.expect(pm.response.json().mensaje).to.eql(\"Código inválido o vencido.\"));"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CG-06 Canjear código correcto por token",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/auth/token",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "auth",
+        "token"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"telefono\": \"5550000001\", \"codigo\": \"{{codigo}}\", \"dispositivo\": \"newman\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));",
+         "",
+         "const j = pm.response.json();",
+         "pm.test(\"Entrega token Sanctum y fecha de expiración\", () => { pm.expect(j.token).to.be.a(\"string\"); pm.expect(j.expira_en).to.be.a(\"string\"); });",
+         "pm.collectionVariables.set(\"token\", j.token);"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CG-07 Reusar el mismo código (ya canjeado)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/auth/token",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "auth",
+        "token"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"telefono\": \"5550000001\", \"codigo\": \"{{codigo}}\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 422\", () => pm.response.to.have.status(422));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "2. Sesión y tokens",
+   "item": [
+    {
+     "name": "CG-08 Catálogo sin token",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/catalogo",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "catalogo"
+       ]
+      },
+      "description": ""
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 401\", () => pm.response.to.have.status(401));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CG-09 Catálogo con token inventado",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer 99|tokenFalsoQueNoExiste"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/catalogo",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "catalogo"
+       ]
+      },
+      "description": ""
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 401\", () => pm.response.to.have.status(401));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CG-10 Catálogo con token expirado",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token_expirado}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/catalogo",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "catalogo"
+       ]
+      },
+      "description": "El token se emite con expires_at en el pasado antes de la corrida (tests/api/preparar.php)."
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 401\", () => pm.response.to.have.status(401));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CG-11 Catálogo con token válido",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/catalogo",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "catalogo"
+       ]
+      },
+      "description": ""
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));",
+         "",
+         "const s = pm.response.json().data.flatMap(x => x.servicios || []);",
+         "pm.test(\"Hay servicios activos\", () => pm.expect(s.length).to.be.above(0));",
+         "const corte = s.find(x => x.nombre === \"Corte de cabello\") || s[0];",
+         "pm.collectionVariables.set(\"servicio_id\", corte.id);"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "3. Disponibilidad y citas (flujo App → API → BD)",
+   "item": [
+    {
+     "name": "CG-12 Disponibilidad con fecha inválida",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/disponibilidad?servicio_id={{servicio_id}}&fecha=31-12-2026",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "disponibilidad"
+       ],
+       "query": [
+        {
+         "key": "servicio_id",
+         "value": "{{servicio_id}}"
+        },
+        {
+         "key": "fecha",
+         "value": "31-12-2026"
+        }
+       ]
+      },
+      "description": ""
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 422\", () => pm.response.to.have.status(422));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CG-13 Disponibilidad con servicio inexistente",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/disponibilidad?servicio_id=999999&fecha={{fecha}}",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "disponibilidad"
+       ],
+       "query": [
+        {
+         "key": "servicio_id",
+         "value": "999999"
+        },
+        {
+         "key": "fecha",
+         "value": "{{fecha}}"
+        }
+       ]
+      },
+      "description": ""
+     },
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "// Siguiente día hábil (martes a sábado), al menos mañana.",
+         "let d = new Date(); d.setDate(d.getDate() + 1);",
+         "while (![2,3,4,5,6].includes(d.getDay())) d.setDate(d.getDate() + 1);",
+         "const f = d.toISOString().slice(0,10);",
+         "pm.collectionVariables.set(\"fecha\", f);"
+        ],
+        "type": "text/javascript"
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 404\", () => pm.response.to.have.status(404));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CG-14 Disponibilidad válida",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/disponibilidad?servicio_id={{servicio_id}}&fecha={{fecha}}",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "disponibilidad"
+       ],
+       "query": [
+        {
+         "key": "servicio_id",
+         "value": "{{servicio_id}}"
+        },
+        {
+         "key": "fecha",
+         "value": "{{fecha}}"
+        }
+       ]
+      },
+      "description": ""
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));",
+         "",
+         "const j = pm.response.json();",
+         "pm.test(\"Devuelve horarios libres\", () => pm.expect(j.data.length).to.be.above(0));",
+         "pm.collectionVariables.set(\"inicio\", j.fecha + \"T\" + j.data[0].hora);"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CG-15 Agendar con servicio_id como texto",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/citas",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "citas"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"servicio_id\": \"corte\", \"inicio\": \"{{inicio}}\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 422\", () => pm.response.to.have.status(422));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));",
+         "",
+         "pm.test(\"Error en servicio_id\", () => pm.expect(pm.response.json().errors).to.have.property(\"servicio_id\"));"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CG-16 Agendar con fecha en formato libre",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/citas",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "citas"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"servicio_id\": \"{{servicio_id}}\", \"inicio\": \"mañana a las 11\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 422\", () => pm.response.to.have.status(422));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CG-17 Agendar fuera de horario (03:00)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/citas",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "citas"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"servicio_id\": \"{{servicio_id}}\", \"inicio\": \"{{fecha}}T03:00\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 409\", () => pm.response.to.have.status(409));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CG-18 Agendar válido intentando forzar cliente y estado",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/citas",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "citas"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"servicio_id\": \"{{servicio_id}}\", \"inicio\": \"{{inicio}}\", \"cliente_id\": 2, \"estado\": \"completada\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 201\", () => pm.response.to.have.status(201));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));",
+         "",
+         "const c = pm.response.json().data;",
+         "pm.test(\"La API ignora estado enviado por el cliente: queda confirmada\", () => pm.expect(c.estado).to.eql(\"confirmada\"));",
+         "pm.test(\"Origen registrado como móvil\", () => pm.expect(c.origen).to.eql(\"movil\"));",
+         "pm.collectionVariables.set(\"cita_id\", c.id);"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CG-19 Agendar el mismo horario otra vez (choque)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/citas",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "citas"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"servicio_id\": \"{{servicio_id}}\", \"inicio\": \"{{inicio}}\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 409\", () => pm.response.to.have.status(409));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CG-20 Mis citas incluye la nueva",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/citas",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "citas"
+       ]
+      },
+      "description": ""
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));",
+         "",
+         "const ids = pm.response.json().data.map(c => c.id);",
+         "pm.test(\"La cita creada pertenece a quien trae el token\", () => pm.expect(ids).to.include(pm.collectionVariables.get(\"cita_id\")));"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CG-21 Cancelar cita inexistente o ajena",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/citas/999999/cancelar",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "citas",
+        "999999",
+        "cancelar"
+       ]
+      },
+      "description": ""
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 404\", () => pm.response.to.have.status(404));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CG-22 Cancelar la cita propia",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/citas/{{cita_id}}/cancelar",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "citas",
+        "{{cita_id}}",
+        "cancelar"
+       ]
+      },
+      "description": ""
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));",
+         "",
+         "pm.test(\"Queda cancelada\", () => pm.expect(pm.response.json().data.estado).to.eql(\"cancelada\"));"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CG-23 Perfil con nombre de 300 caracteres",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/perfil",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "perfil"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"nombre\": \"{{nombre_largo}}\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "pm.collectionVariables.set(\"nombre_largo\", \"A\".repeat(300));"
+        ],
+        "type": "text/javascript"
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 422\", () => pm.response.to.have.status(422));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "4. Cierre de sesión",
+   "item": [
+    {
+     "name": "CG-24 Salir",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/auth/salir",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "auth",
+        "salir"
+       ]
+      },
+      "description": ""
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CG-25 Usar el token revocado",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base}}/api/movil/perfil",
+       "host": [
+        "{{base}}"
+       ],
+       "path": [
+        "api",
+        "movil",
+        "perfil"
+       ]
+      },
+      "description": ""
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"Estado HTTP 401\", () => pm.response.to.have.status(401));",
+         "pm.test(\"Responde JSON (no colapsa con HTML de error)\", () => pm.response.to.be.json);",
+         "pm.test(\"Tiempo de respuesta < 1500 ms\", () => pm.expect(pm.response.responseTime).to.be.below(1500));"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "variable": [
+  {
+   "key": "base",
+   "value": "http://127.0.0.1:8010"
+  },
+  {
+   "key": "token_expirado",
+   "value": "0|sin-token"
+  }
+ ]
+}
