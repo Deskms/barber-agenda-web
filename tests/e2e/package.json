@@ -1,0 +1,11 @@
+{
+  "name": "barber-agenda-e2e",
+  "private": true,
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "bootstrap": "5.3.3"
+  }
+}
